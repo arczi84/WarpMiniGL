@@ -66,7 +66,9 @@ void W3D_UnLockHardware(__REGA0(W3D_Context *context)) {
 #endif
 
 	LOG;
+	WM_MARK(0);
 	_glFinish();
+	WM_MARK(4);
 #ifdef WM_TARGET_HOOKS
 	{extern void wm_unlock_cpu(W3D_Context *);wm_unlock_cpu(context);}
 #endif
@@ -84,10 +86,14 @@ void wm_sync_bitmap(W3D_Context *context) {
     wm_trace_event("sync",context);
 #endif
 	if(!wm_dirty)return;
+	WM_MARK(0);
 	if(!wm_present_direct()){wm_copy_error=W3D_UNSUPPORTED;return;}
+	WM_MARK(2);
 #ifdef WM_TARGET_COPY
     if(!wm_copy_target(context->drawregion,context->yoffset)){wm_copy_error=W3D_UNSUPPORTED;return;}
 #endif
+	WM_MARK(3);
+	WM_COUNT(2);
 #ifdef WM_FRAME_TRACE
     wm_trace_event("sync-complete",context);
 #endif

@@ -8,9 +8,6 @@
  * textured quads ("seed"). Only public MiniGL calls are used: no backend
  * knowledge of how the render bitmap is stored. */
 #define SEED_TILE 256
-#ifndef GL_TEXTURE_BINDING_2D
-#define GL_TEXTURE_BINDING_2D 0x8069
-#endif
 int wm_seed_pending;
 static W3D_Context *seed_context;
 static GLuint seed_names[64];
@@ -50,12 +47,12 @@ static void seed_row(const UBYTE *src,UBYTE *dst,int n,ULONG format){
     }
 }
 
-void wm_seed(void){
+static void seed_draw(void){
     W3D_Context *c=seed_context;
     struct BitMap *source;
     const UBYTE *memory;
     ULONG bpr,format,bpp;
-    GLint bound=-1;
+    GLuint bound=wm_bound_texture;
     GLboolean depth,blend,alpha,scissor,cull,fog,texture;
     int tx,ty,tiles_x,tiles_y,y0;
     wm_seed_pending=0;
@@ -70,7 +67,6 @@ void wm_seed(void){
     if(tiles_x*tiles_y>(int)(sizeof(seed_names)/sizeof(seed_names[0])))return;
     if(!seed_pixels&&!(seed_pixels=malloc(SEED_TILE*SEED_TILE*4)))return;
     if(seeds<3){qt_debug("[WarpMiniGL] seed\n");++seeds;}
-    MiniGLDispatch->GLGetIntegerv(MC,GL_TEXTURE_BINDING_2D,&bound);
     depth=MiniGLDispatch->GLIsEnabled(MC,GL_DEPTH_TEST);
     blend=MiniGLDispatch->GLIsEnabled(MC,GL_BLEND);
     alpha=MiniGLDispatch->GLIsEnabled(MC,GL_ALPHA_TEST);
@@ -115,12 +111,17 @@ void wm_seed(void){
     if(cull)_glEnable(GL_CULL_FACE);
     if(fog)_glEnable(GL_FOG);
     if(!texture)_glDisable(GL_TEXTURE_2D);
-    if(bound>=0)_glBindTexture(GL_TEXTURE_2D,(GLuint)bound);
+    _glBindTexture(GL_TEXTURE_2D,bound);
     _glColor4f(wm_current_color.r,wm_current_color.g,wm_current_color.b,wm_current_color.a);
 }
 
-/* W3D_LockHardware: the program may draw into the destination from now on. */
-void wm_lock(W3D_Context *c){if(backend){seed_context=c;wm_seed_pending=1;}}
+void wm_seed(void){
+    WM_MARK(0);seed_draw();WM_MARK(1);WM_COUNT(1);
+}
+
+/* W3D_LockHardware: the program may draw into the destination from now on.
+ * ENV:WarpMiniGL/NoSeed=1: it never does, all pixels come through the GPU. */
+void wm_lock(W3D_Context *c){if(backend){seed_context=c;wm_seed_pending=!want_noseed;WM_COUNT(0);}}
 
 /* W3D_UnLockHardware without GPU drawing: pixels drawn into the Fake16 copy
  * must still reach the destination. */

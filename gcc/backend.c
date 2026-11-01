@@ -1,4 +1,9 @@
 #include "../Warp3D.library/w3d.h"
+#ifdef WM_V30
+#define WM_RENDER_FORMAT RGBFB_B8G8R8A8
+#else
+#define WM_RENDER_FORMAT RGBFB_A8R8G8B8
+#endif
 #include <intuition/intuitionbase.h>
 #include <string.h>
 static GLcontext backend;
@@ -17,7 +22,7 @@ static int target_yoffset;
  * its 2D with the CPU in 16 bits whatever the format says). It reaches the
  * renderer through the seed (seed.c) and is refreshed after each frame. */
 static struct BitMap *shadow;
-static int want_fake16,copy_logs;
+static int want_fake16,want_noseed,copy_logs;
 /* The render bitmap came from p96AllocBitMap (15/16-bit destination). */
 static int private_p96;
 static void seed_forget(void);
@@ -39,6 +44,7 @@ static void free_render_bitmap(void){
 static void read_options(void){
     char value[16];
     want_fake16=DOSBase&&GetVar("WarpMiniGL/Fake16",value,sizeof(value),0)>0&&value[0]=='1';
+    want_noseed=DOSBase&&GetVar("WarpMiniGL/NoSeed",value,sizeof(value),0)>0&&value[0]=='1';
 }
 #endif
 #endif
@@ -95,6 +101,7 @@ static struct Window *wm_find_window(int w,int h){
 #endif
 static int legacy_direct_readback;
 int wm_dirty;
+unsigned int wm_bound_texture;
 static int wm_id_contains(const char *text,const char *part){
     const char *a,*b;
     for(;*text;++text){
@@ -131,6 +138,7 @@ int wm_init(void){
 }
 int wm_ready(void){return MiniGLDispatch!=NULL;}
 static void setup(int w,int h){
+    wm_bound_texture=0;
     _glViewport(0,0,w,h);
     _glMatrixMode(GL_PROJECTION);_glLoadIdentity();
     MiniGLDispatch->GLOrtho(MC,0,w,h,0,0,-1);
@@ -168,11 +176,15 @@ int wm_create_target(struct BitMap *bitmap,int yoffset,int w,int h){
      * MiniGL renders 32-bit: a 15/16-bit game buffer gets a 32-bit renderer
      * and Picasso96's BltBitMap converts when copying. */
     private_p96=p96GetBitMapAttr(bitmap,P96BMA_BYTESPERPIXEL)!=4;
+#ifdef WM_V30
+    /* V3D writes BGRA32 whatever the bitmap says it holds. */
+    if(p96GetBitMapAttr(bitmap,P96BMA_RGBFORMAT)!=WM_RENDER_FORMAT)private_p96=1;
+#endif
     if(!private_p96)
         borrowed_bitmap=AllocBitMap(w,h,GetBitMapAttr(bitmap,BMA_DEPTH),
                                    BMF_MINPLANES|BMF_DISPLAYABLE|BMF_CLEAR,bitmap);
     else
-        borrowed_bitmap=p96AllocBitMap(w,h,32,BMF_CLEAR|BMF_DISPLAYABLE,NULL,RGBFB_A8R8G8B8);
+        borrowed_bitmap=p96AllocBitMap(w,h,32,BMF_CLEAR|BMF_DISPLAYABLE,NULL,WM_RENDER_FORMAT);
     if(!borrowed_bitmap){qt_debug("[WarpMiniGL] TARGET COPY: no memory for the render bitmap\n");return 0;}
     if(p96GetBitMapAttr(borrowed_bitmap,P96BMA_BYTESPERPIXEL)!=4){
         free_render_bitmap();return 0;
@@ -354,11 +366,19 @@ int wm_read_legacy_rgba(UBYTE *pixels,int w,int h){
     return result;
 }
 #else
+/* A refused frame is otherwise silent: the program just sees W3D_UNSUPPORTED. */
+static int gl_clean(unsigned long error){
+#ifdef WM_TARGET_COPY
+    static int logged;
+    if(error!=GL_NO_ERROR&&logged<8){wm_number("[WarpMiniGL] GL error ",error);qt_debug("\n");++logged;}
+#endif
+    return error==GL_NO_ERROR;
+}
 int wm_present_direct(void){
     if(!backend)return 0;
-    if(MiniGLDispatch->GLGetError(backend)!=GL_NO_ERROR)return 0;
+    if(!gl_clean(MiniGLDispatch->GLGetError(backend)))return 0;
     MiniGLDispatch->MGLSwitchDisplay(backend);
     MiniGLDispatch->GLFinish(backend);
-    return MiniGLDispatch->GLGetError(backend)==GL_NO_ERROR;
+    return gl_clean(MiniGLDispatch->GLGetError(backend));
 }
 #endif

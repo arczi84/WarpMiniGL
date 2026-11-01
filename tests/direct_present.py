@@ -4,7 +4,7 @@ import tempfile
 
 root = Path(__file__).resolve().parent.parent
 backend = (root / 'gcc/backend.c').read_text()
-present = '#ifdef WM_DIRECT_PRESENT\n' + backend[backend.index('int wm_present_direct(void)'):]
+present = '#ifdef WM_DIRECT_PRESENT\n' + backend[backend.index('static int gl_clean(unsigned long error)'):]
 hardware = (root / 'Warp3D.library/Hardware.c').read_text()
 state = hardware[hardware.index('static ULONG wm_copy_error;'):hardware.index('#include <proto/graphics.h>')]
 start = hardware.index('void wm_sync_bitmap(W3D_Context *context) {')
@@ -19,6 +19,8 @@ header = r'''
 typedef unsigned long ULONG;
 typedef struct {int unused;} W3D_Context;
 static void *backend=(void *)1;
+#define WM_MARK(n) ((void)0)
+#define WM_COUNT(n) ((void)0)
 static int wm_dirty,order,submitted,finished,fail_before,fail_after;
 static unsigned error(void *c){
  assert(c==backend);

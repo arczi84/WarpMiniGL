@@ -9,20 +9,20 @@ unchanged game -> StormMesa agl.library -> WarpMiniGL Warp3D.library
 ```
 
 
-Current release: **v0.2 = Warp3D.library 4.20, TARGET COPY for MiniGL V29.1
-(dispatch ABI 5)**. It runs Hyperion's FreeSpace (68k) through
-MiniGL 29.x.
+Current release: **v0.3 = Warp3D.library 4.22, TARGET COPY for MiniGL 30.0 and
+MiniGL V29.1 (dispatch ABI 5)**. It runs Hyperion's FreeSpace (68k) and Payback.
 
-## Installing v0.2
+## Installing v0.3
 
 Requirements: AmigaOS 3.x with Picasso96 (or a P96-compatible RTG system), an
-installed **minigl.library 29.x** (dispatch ABI 5) whose renderer does NOT use
-Warp3D itself (e.g. the PiStorm3D/V3D MiniGL), and a 15/16 or 32-bit RTG
+installed **minigl.library 30.0 or 29.x** (dispatch ABI 5) whose renderer does
+NOT use Warp3D itself (e.g. the PiStorm3D/V3D MiniGL), and a 15/16 or 32-bit RTG
 screen/window for the game.
 
 1. Back up the current library: `Copy LIBS:Warp3D.library LIBS:Warp3D.library.old`
-2. Copy `Warp3D.library` from the release archive to `LIBS:`.
-3. Optional check: `smoke` from the archive opens a window, draws a triangle
+2. Copy `Warp3D.library` from the archive's folder for your MiniGL (`MiniGL30`
+   or `MiniGL29`) to `LIBS:`.
+3. Optional check: `smoke` from the same folder opens a window, draws a triangle
    through Warp3D -> MiniGL and prints PASS lines.
 4. Reboot (or `Avail FLUSH`) so an already loaded Warp3D.library is replaced.
 
@@ -33,6 +33,7 @@ To go back, copy `Warp3D.library.old` over `LIBS:Warp3D.library` and reboot.
 | Variable | Effect |
 |---|---|
 | `ENV:WarpMiniGL/Fake16` = `1` | With a 32-bit destination, give the program a 16-bit R5G6B5 copy of the bitmap as `drawmem`. **Needed for FreeSpace on a 32-bit Workbench**: the game draws its 2D (menus, HUD text, mouse pointer) with the CPU in 16 bits regardless of the reported format. Use `SetEnv` for one session or copy to `ENVARC:` to keep it. |
+| `ENV:WarpMiniGL/NoSeed` = `1` | Do not import the program's CPU-drawn pixels into the renderer on every `W3D_LockHardware`. **Use it for Payback**, not for FreeSpace, which draws its 2D with the CPU. Set it in the game's start script: `SetEnv WarpMiniGL/NoSeed 1` (needs `ENV:WarpMiniGL`), `Delete ENV:WarpMiniGL/NoSeed` afterwards. |
 | `ENV:WarpMiniGL/LogFile` = path | Append every wrapper message to that file. The file is opened and closed per message, so the log survives a crash or reset. |
 | `ENV:WarpMiniGL/Trace` = `1` | Log the first 1500 Warp3D state calls (SetState, blend/alpha modes, clears, texture formats, texture env) with their arguments. |
 
@@ -43,6 +44,30 @@ MakeDir ENVARC:WarpMiniGL
 Echo 1 >ENVARC:WarpMiniGL/Fake16
 Copy ENVARC:WarpMiniGL ENV:WarpMiniGL ALL QUIET
 ```
+
+## MiniGL 30.0 (4.22)
+
+`bash build.sh v30 targetcopy` builds `Warp3D.library` 4.22 for
+MiniGLV3D 30.0 (`build/v30-targetcopy`). It refuses an older minigl.library.
+Status: runs Payback on V3D hardware (PiStorm). 30.0 needs the VideoCore, so it
+cannot be tested in WinUAE.
+
+`ENV:WarpMiniGL/NoSeed` = `1` skips importing the program's CPU-drawn pixels on
+every W3D_LockHardware. In Payback's menu (1280x720) that import took 130 ms of
+each frame: 5.9 FPS with it, 28.8 FPS without, and the picture stays correct.
+Programs that draw 2D with the CPU, such as FreeSpace, need it, so it stays on
+by default.
+`WARPMINIGL_STATS=1 bash build.sh v30 targetcopy` logs the time per frame part
+every 60 presents.
+
+Differences from the V29.1 build:
+
+- V3D writes BGRA32 whatever format a bitmap reports, so the render bitmap is
+  always RGBFB_B8G8R8A8 and BltBitMap converts to the destination.
+- 30.0 refuses glGet of the texture binding with GL_INVALID_ENUM and a pending
+  GL error drops the frame, so the wrapper keeps the bound texture itself
+  (this change is in the V29.1 build as well).
+- GL errors that drop a frame are logged (first 8).
 
 ## What changed in 4.20 (v0.2)
 

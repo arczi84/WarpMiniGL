@@ -9,6 +9,16 @@
 #define SWAP64(a,n)
 #define LOG
 extern int wm_dirty;
+#ifdef WM_STATS
+extern void wm_stats_mark(int slot);
+extern void wm_stats_count(int slot);
+#define WM_MARK(slot) wm_stats_mark(slot)
+#define WM_COUNT(slot) wm_stats_count(slot)
+#else
+#define WM_MARK(slot) ((void)0)
+#define WM_COUNT(slot) ((void)0)
+#endif
+extern unsigned int wm_bound_texture;
 #ifdef WM_FRAME_TRACE
 extern unsigned long wm_trace_draws,wm_trace_clears,wm_trace_depth;
 #define WM_TRACE_DRAW() (++wm_trace_draws)
@@ -29,7 +39,7 @@ extern void wm_seed(void);
 #define _glAlphaFunc(a,b) MiniGLDispatch->GLAlphaFunc(MC,a,b)
 #define _glBegin(a) (WM_SEED(), MiniGLDispatch->GLBegin(MC,a))
 #define _glEnd() (MiniGLDispatch->GLEnd(MC), WM_TRACE_DRAW(), wm_dirty=1)
-#define _glBindTexture(a,b) MiniGLDispatch->GLBindTexture(MC,a,b)
+#define _glBindTexture(a,b) (wm_bound_texture=(b), MiniGLDispatch->GLBindTexture(MC,a,b))
 #define _glBlendFunc(a,b) MiniGLDispatch->GLBlendFunc(MC,a,b)
 #define _glClear(a) (WM_SEED(), MiniGLDispatch->GLClear(MC,a), WM_TRACE_CLEAR(a), wm_dirty=1)
 #define _glClearColor(a,b,c,d) MiniGLDispatch->GLClearColor(MC,a,b,c,d)

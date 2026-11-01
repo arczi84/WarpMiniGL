@@ -45,7 +45,7 @@ static struct Task task={1},foreign={2};
 static int locked,creates,deletes,setup_calls,releases,fail_create,wrong_window,closes,open_ok=1;
 static struct Window *borrowed,*wrong;
 static GLcontext backend,current;
-static int wm_dirty;
+static int wm_dirty;static unsigned int wm_bound_texture;
 /* Diagnostics and the Texture.c registry are not under test here. */
 static inline void wm_trace(const char *n,unsigned long a,unsigned long b,unsigned long c){(void)n;(void)a;(void)b;(void)c;}
 static struct Task *FindTask(void *name){assert(!name);return &task;}

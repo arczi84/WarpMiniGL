@@ -8,7 +8,7 @@ import sys
 root = Path(__file__).resolve().parent.parent
 source = (root / 'gcc/backend.c').read_text()
 lifecycle = source[source.index('static void setup('):source.index('void wm_exit(void)')]
-present = '#ifdef WM_DIRECT_PRESENT\n' + source[source.index('int wm_present_direct(void)'):]
+present = '#ifdef WM_DIRECT_PRESENT\n' + source[source.index('static int gl_clean(unsigned long error)'):]
 loader = '\n'.join(line for line in (root / 'sdk/v27_2/client/minigl_open.c').read_text().splitlines()
                    if not line.startswith('#include') and not line.startswith('extern '))
 hardware = (root / 'Warp3D.library/Hardware.c').read_text()
@@ -54,7 +54,9 @@ typedef struct {int left,top,width,height;} W3D_Scissor;
 typedef struct {struct BitMap *drawregion;int yoffset,width,height;W3D_Scissor scissor;} W3D_Context;
 static GLcontext backend,current;
 static struct BitMap *borrowed_bitmap,*driver_bitmap;
-static int target_width,target_height,width=320,height=240,wm_dirty;
+#define WM_MARK(n) ((void)0)
+#define WM_COUNT(n) ((void)0)
+static int target_width,target_height,width=320,height=240,wm_dirty;static unsigned int wm_bound_texture;
 static int creates,deletes,submitted,finished,fail_create,fail_finish,open_ok=1,closes,setup_calls;
 static void qt_debug(const char *s){(void)s;}
 static unsigned p96GetBitMapAttr(struct BitMap *b,unsigned attr){assert(attr==P96BMA_BYTESPERPIXEL);return b->bpp;}
@@ -199,6 +201,7 @@ static void WaitBlit(void){++waits;}
     header = header.replace('#define P96BMA_BYTESPERPIXEL 1', '#define P96BMA_BYTESPERPIXEL 1\n#define P96BMA_RGBFORMAT 2')
     header += r'''
 #define RGBFB_A8R8G8B8 9
+#define WM_RENDER_FORMAT RGBFB_A8R8G8B8
 #define RGBFB_R5G6B5 10
 #define BMF_USERPRIVATE 8
 static void *DOSBase;

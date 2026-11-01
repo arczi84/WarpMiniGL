@@ -57,8 +57,10 @@ extern void INIT_0_Warp3D(void), EXIT_0_Warp3D(void);
 extern int wm_ready(void);
 struct QTLibrary { struct Library lib; BPTR seglist; };
 static const char qt_name[] = "Warp3D.library";
-#if defined(WM_V291) && defined(WM_TARGET_COPY)
-static const char qt_id[] = "$VER: Warp3D.library 4.20 (25.10.2026) WarpMiniGL TARGET COPY V29.1 ABI5\r\n";
+#if defined(WM_V30) && defined(WM_TARGET_COPY)
+static const char qt_id[] = "$VER: Warp3D.library 4.22 (1.11.2026) WarpMiniGL TARGET COPY V30 ABI5\r\n";
+#elif defined(WM_V291) && defined(WM_TARGET_COPY)
+static const char qt_id[] = "$VER: Warp3D.library 4.22 (1.11.2026) WarpMiniGL TARGET COPY V29.1 ABI5\r\n";
 #elif defined(WM_FRAME_TRACE)
 static const char qt_id[] = "$VER: Warp3D.library 4.18 (26.9.2026) WarpMiniGL TARGET COPY TRACE V27_2\r\n";
 #elif defined(WM_TARGET_COPY)
@@ -75,7 +77,7 @@ static const char qt_id[] = "$VER: Warp3D.library 4.15 (20.9.2026) WarpMiniGL RE
 static const char qt_id[] = "$VER: Warp3D.library 4.15 (20.9.2026) WarpMiniGL bitmap\r\n";
 #endif
 #ifdef WM_V291
-#define QT_REVISION 20
+#define QT_REVISION 22
 #elif defined(WM_FRAME_TRACE)
 #define QT_REVISION 18
 #elif defined(WM_TARGET_COPY)
